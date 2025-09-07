@@ -1,0 +1,5 @@
+kafka-python
+python-dotenv
+pandas
+pyarrow
+psycopg2-binary

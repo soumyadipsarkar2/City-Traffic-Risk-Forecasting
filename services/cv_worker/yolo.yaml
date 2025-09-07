@@ -1,0 +1,94 @@
+# YOLO class mapping configuration
+classes:
+  # COCO dataset classes mapped to our categories
+  0: person    # person
+  1: bike      # bicycle
+  2: car       # car
+  3: car       # motorcycle
+  4: car       # airplane
+  5: car       # bus
+  6: car       # train
+  7: truck     # truck
+  8: car       # boat
+  9: car       # traffic light
+  10: car      # fire hydrant
+  11: car      # stop sign
+  12: car      # parking meter
+  13: car      # bench
+  14: car      # bird
+  15: car      # cat
+  16: car      # dog
+  17: car      # horse
+  18: car      # sheep
+  19: car      # cow
+  20: car      # elephant
+  21: car      # bear
+  22: car      # zebra
+  23: car      # giraffe
+  24: car      # backpack
+  25: car      # umbrella
+  26: car      # handbag
+  27: car      # tie
+  28: car      # suitcase
+  29: car      # frisbee
+  30: car      # skis
+  31: car      # snowboard
+  32: car      # sports ball
+  33: car      # kite
+  34: car      # baseball bat
+  35: car      # baseball glove
+  36: car      # skateboard
+  37: car      # surfboard
+  38: car      # tennis racket
+  39: car      # bottle
+  40: car      # wine glass
+  41: car      # cup
+  42: car      # fork
+  43: car      # knife
+  44: car      # spoon
+  45: car      # bowl
+  46: car      # banana
+  47: car      # apple
+  48: car      # sandwich
+  49: car      # orange
+  50: car      # broccoli
+  51: car      # carrot
+  52: car      # hot dog
+  53: car      # pizza
+  54: car      # donut
+  55: car      # cake
+  56: car      # chair
+  57: car      # couch
+  58: car      # potted plant
+  59: car      # bed
+  60: car      # dining table
+  61: car      # toilet
+  62: car      # tv
+  63: car      # laptop
+  64: car      # mouse
+  65: car      # remote
+  66: car      # keyboard
+  67: car      # cell phone
+  68: car      # microwave
+  69: car      # oven
+  70: car      # toaster
+  71: car      # sink
+  72: car      # refrigerator
+  73: car      # book
+  74: car      # clock
+  75: car      # vase
+  76: car      # scissors
+  77: car      # teddy bear
+  78: car      # hair drier
+  79: car      # toothbrush
+
+# Vehicle categories we care about
+vehicle_categories:
+  car: [2, 3, 5, 6, 8]  # car, motorcycle, bus, train, boat
+  bus: [5]               # bus
+  truck: [7]             # truck
+  bike: [1]              # bicycle
+  person: [0]            # person
+
+# Detection confidence threshold
+confidence_threshold: 0.5

@@ -66,3 +66,6 @@ pinecone_test/
 # Test files
 test_policy.txt
 test_pinecone.py
+
+# Large data files
+data/

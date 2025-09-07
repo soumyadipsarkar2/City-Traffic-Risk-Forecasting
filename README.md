@@ -1,339 +1,435 @@
-# 🏥 AI Medical Insurance Coverage Checker
+# City Traffic Safety MVP
 
-An intelligent AI-powered application that helps users understand their medical insurance policies by uploading PDF documents and asking questions about coverage, copays, and benefits.
+A production-style MVP for real-time traffic monitoring and safety prediction using computer vision, machine learning, and streaming data processing.
 
-## 🚀 Live Demo
+## 🎯 Overview
 
-[Deploy on Render](#deployment) - Coming Soon!
-
-## ✨ Features
-
-- **📄 PDF Processing**: Fast text extraction with PyMuPDF + Tesseract OCR fallback
-- **🤖 AI-Powered Q&A**: LangChain + OpenAI GPT-4o-mini for intelligent document querying
-- **🔍 Vector Search**: Pinecone vector database for semantic document search
-- **🎨 User-Friendly UI**: Clean Streamlit interface for easy document upload and question asking
-- **💾 Database Storage**: PostgreSQL for document and query history
-- **🐳 Dockerized**: Everything runs with Docker Compose
-- **☁️ Cloud Ready**: Easy deployment to Render, Heroku, or any cloud platform
+This system provides:
+- **Real-time traffic monitoring** from public camera feeds
+- **Vehicle detection** using YOLOv8 computer vision
+- **Traffic volume prediction** with LightGBM machine learning
+- **Incident tracking** and risk assessment
+- **Interactive web dashboard** with live updates
 
 ## 🏗️ Architecture
 
 ```
-┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-│  Streamlit  │    │   FastAPI   │    │ PostgreSQL  │
-│   Frontend  │◄──►│   Backend   │◄──►│   Database  │
-│   (8501)    │    │   (8000)    │    │   (5432)    │
-└─────────────┘    └─────────────┘    └─────────────┘
-                           │
-                           ▼
-                   ┌─────────────┐
-                   │   Pinecone  │
-                   │ Vector DB   │
-                   └─────────────┘
+┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
+│   Camera Feeds  │    │   Incident CSV  │    │  Weather API    │
+│   (Public URLs) │    │   (Historical)  │    │  (Open-Meteo)   │
+└─────────┬───────┘    └─────────┬───────┘    └─────────┬───────┘
+          │                      │                      │
+          ▼                      ▼                      ▼
+┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
+│   Producer      │    │ Incident Worker │    │ Weather Worker  │
+│   (Image Fetch) │    │   (CSV Stream)  │    │  (API Polling)  │
+└─────────┬───────┘    └─────────┬───────┘    └─────────┬───────┘
+          │                      │                      │
+          ▼                      ▼                      ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                        Kafka Topics                            │
+│  camera_frames │ cv_detections │ counts_1min │ incidents_raw   │
+└─────────────────────────────────────────────────────────────────┘
+          │                      │                      │
+          ▼                      ▼                      ▼
+┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
+│   CV Worker     │    │   Aggregator    │    │   TimescaleDB   │
+│   (YOLOv8)      │    │ (1-min Windows) │    │ (Time Series)   │
+└─────────┬───────┘    └─────────┬───────┘    └─────────────────┘
+          │                      │
+          ▼                      ▼
+┌─────────────────┐    ┌─────────────────┐
+│   FastAPI       │    │   Streamlit UI  │
+│   (REST + WS)   │    │  (Map + Charts) │
+└─────────────────┘    └─────────────────┘
 ```
 
 ## 🚀 Quick Start
 
 ### Prerequisites
 
-- Docker and Docker Compose
-- OpenAI API key
-- Pinecone API key
+- **Docker Desktop** (with Docker Compose)
+- **Git**
+- **Mapbox Account** (free tier available)
 
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/yourusername/ai-medical-insurance-coverage-checker.git
-cd ai-medical-insurance-coverage-checker
-```
-
-### 2. Set up Environment Variables
-
-#### Option A: Use the Setup Script (Recommended)
+### 1. Clone and Setup
 
 ```bash
-# Run the automated setup script
-./setup.sh
+git clone <repository-url>
+cd city-traffic-safety-mvp
 
-# Then edit the .env file with your actual API keys
-nano backend/.env
+# Copy environment file
+cp env.example .env
+
+# Edit .env and set your Mapbox token
+nano .env
 ```
 
-#### Option B: Manual Setup
+### 2. Get Mapbox Token
 
-```bash
-# Copy and edit the environment file
-cp backend/env.example backend/.env
+1. Go to [Mapbox](https://www.mapbox.com/)
+2. Sign up for a free account
+3. Go to your [Account page](https://account.mapbox.com/access-tokens/)
+4. Copy your default public token
+5. Paste it in `.env` file: `MAPBOX_TOKEN=your_token_here`
 
-# Edit backend/.env with your API keys:
-# - OPENAI_API_KEY=sk-your-openai-api-key
-# - PINECONE_API_KEY=pcn-your-pinecone-api-key
-# - PINECONE_ENVIRONMENT=us-east-1-aws
-# - PINECONE_INDEX_NAME=docsage-lite
-```
+### 3. Configure Camera Data
 
-### 3. Start the Application
+Edit `data/seed/cameras.json` with your city's camera URLs:
 
-```bash
-docker compose up --build
-```
-
-### 4. Open the App
-
-- **Frontend**: http://localhost:8502
-- **Backend API**: http://localhost:8001
-
-## 📖 Usage
-
-### 1. Upload Insurance Policy PDF
-- Open http://localhost:8502
-- Click "Choose a PDF file" and select your insurance policy
-- Click "Process PDF" to extract text and create embeddings
-- View processing stats (pages, chunks, document ID)
-
-### 2. Ask Questions
-- Once a document is loaded, use the question input
-- Ask about coverage, copays, deductibles, etc.
-- Get AI-powered answers with page citations
-- View response time and source information
-
-### 3. Example Questions
-- "Is MRI covered under this policy?"
-- "What's the copay for emergency room visits?"
-- "What's the annual deductible?"
-- "Are prescription drugs covered?"
-- "What's the out-of-pocket maximum?"
-
-## 🔧 API Endpoints
-
-### Backend (FastAPI)
-
-- `GET /health` - Health check
-- `POST /ingest` - Upload and process PDF
-- `POST /ask` - Ask questions about uploaded documents
-
-### Request/Response Examples
-
-#### Upload PDF
-```bash
-curl -X POST "http://localhost:8000/ingest" \
-  -H "accept: application/json" \
-  -H "Content-Type: multipart/form-data" \
-  -F "file=@policy.pdf"
-```
-
-Response:
 ```json
-{
-  "document_id": "uuid-here",
-  "pages": 15,
-  "chunks": 45
-}
+[
+  {
+    "camera_id": "cam_1",
+    "city": "nyc",
+    "lat": 40.7589,
+    "lon": -73.9851,
+    "label": "Times Square",
+    "url": "https://your-city-camera-1.jpg"
+  }
+]
 ```
 
-#### Ask Question
+**How to find camera URLs:**
+- **NYC**: Visit [NYC DOT Traffic Cameras](https://webcams.511ny.org/)
+- **Seattle**: Check [SDOT Traffic Cameras](https://www.seattle.gov/transportation/projects-and-programs/programs/traffic-management/real-time-traffic-cameras)
+- **Bay Area**: Use [511 Bay Area Cameras](https://511.org/traffic/cameras)
+
+### 4. Add Incident Data
+
+Download a sample incident CSV and place it at `data/incidents/incidents.csv`:
+
+**NYC Open Data:**
+1. Go to [NYC Open Data](https://data.cityofnewyork.us/)
+2. Search for "Motor Vehicle Collisions"
+3. Click "Export" → "CSV"
+4. Save as `data/incidents/incidents.csv`
+
+**Chicago Data Portal:**
+1. Visit [Chicago Data Portal](https://data.cityofchicago.org/)
+2. Search for "Traffic Crashes"
+3. Export as CSV
+
+### 5. Launch the System
+
 ```bash
-curl -X POST "http://localhost:8000/ask" \
-  -H "accept: application/json" \
-  -H "Content-Type: application/json" \
-  -d '{"question": "Is MRI covered?", "k": 4}'
+# Start all services
+make up
+
+# Wait for services to initialize (30-60 seconds)
+# Then seed the database
+make seed
+
+# Train the prediction model (optional, runs automatically)
+make train
 ```
 
-Response:
-```json
-{
-  "answer": "Yes, MRI is covered under this policy with a $50 copay...",
-  "latency_ms": 1250.5,
-  "sources": [
-    {"page": 8, "source": "policy.pdf"},
-    {"page": 9, "source": "policy.pdf"}
-  ]
-}
-```
+### 6. Access the Dashboard
 
-## 🐳 Docker Services
+- **Streamlit UI**: http://localhost:8501
+- **API Documentation**: http://localhost:8000/docs
+- **API Health Check**: http://localhost:8000/health
 
-- **db**: PostgreSQL 16 database
-- **backend**: FastAPI application with OCR and RAG capabilities
-- **frontend**: Streamlit web interface
+## 📊 What You'll See
 
-## 🔍 How It Works
+### Dashboard Features
 
-### 1. PDF Processing
-- **Primary**: PyMuPDF for fast text extraction
-- **Fallback**: Tesseract OCR for scanned/empty text pages
-- **Chunking**: LangChain RecursiveCharacterTextSplitter (1000 chars, 200 overlap)
+1. **Interactive Map**
+   - Camera markers (color-coded by risk)
+   - Incident markers
+   - Real-time updates
 
-### 2. Vector Search
-- **Embeddings**: OpenAI text-embedding-3-small (1536 dimensions)
-- **Vector DB**: Pinecone with cosine similarity
-- **Retrieval**: Top-k chunks based on question relevance
+2. **Camera Status Panel**
+   - Current vehicle counts
+   - Breakdown by vehicle type
+   - 15-minute predictions
 
-### 3. AI Generation
-- **Model**: GPT-4o-mini with 0.2 temperature
-- **Context**: Retrieved chunks only
-- **Citations**: Page references like [p3]
-- **Prompt**: Structured to use only provided context
+3. **Incident Tracking**
+   - Recent incidents table
+   - Incident type distribution
+   - Geographic clustering
 
-## 📊 Database Schema
+4. **Traffic Trends**
+   - Volume over time charts
+   - Multi-camera comparison
 
-### Documents Table
-```sql
-CREATE TABLE documents (
-    id VARCHAR PRIMARY KEY,
-    filename VARCHAR NOT NULL,
-    page_count INTEGER NOT NULL,
-    uploaded_at TIMESTAMP NOT NULL
-);
-```
+### API Endpoints
 
-### Queries Table
-```sql
-CREATE TABLE queries (
-    id VARCHAR PRIMARY KEY,
-    question TEXT NOT NULL,
-    answer TEXT NOT NULL,
-    latency_ms FLOAT NOT NULL,
-    created_at TIMESTAMP NOT NULL
-);
-```
+- `GET /cameras` - List all cameras
+- `GET /counts` - Traffic count data
+- `GET /incidents` - Incident data
+- `GET /predict?camera_id=cam_1` - Traffic predictions
+- `WebSocket /stream` - Real-time updates
 
-## 🚀 Deployment
-
-### Render Deployment
-
-The repository includes a `render.yaml` file for automated deployment. Here's how to deploy:
-
-#### Option 1: Blueprint Deployment (Recommended)
-
-1. **Sign up for Render** at https://render.com
-2. **Click "New +"** and select **"Blueprint"**
-3. **Connect your GitHub repository**
-4. **Render will automatically**:
-   - Create the web service
-   - Create the PostgreSQL database
-   - Link them together
-   - Set up the infrastructure
-
-5. **Add your API keys** in the Environment section:
-   - `OPENAI_API_KEY`: Your OpenAI API key
-   - `PINECONE_API_KEY`: Your Pinecone API key
-
-6. **Deploy!** Your app will be available at: `https://ai-medical-insurance-checker.onrender.com`
-
-#### Option 2: Manual Deployment
-
-1. **Sign up for Render** at https://render.com
-2. **Create a new Web Service**
-3. **Connect your GitHub repository**
-4. **Configure the service:**
-   - **Name**: `ai-medical-insurance-checker`
-   - **Environment**: `Docker`
-   - **Branch**: `main`
-   - **Build Command**: `docker build -t ai-medical-insurance-checker .`
-   - **Start Command**: `docker run -p 10000:8501 ai-medical-insurance-checker`
-
-5. **Create PostgreSQL Database**:
-   - Go back to dashboard and create a new PostgreSQL service
-   - Name: `ai-medical-insurance-db`
-   - Plan: `Starter`
-
-6. **Add Environment Variables:**
-   - `OPENAI_API_KEY`: Your OpenAI API key
-   - `PINECONE_API_KEY`: Your Pinecone API key
-   - `DATABASE_URL`: Copy from PostgreSQL service
+## 🔧 Configuration
 
 ### Environment Variables
 
-```env
-OPENAI_API_KEY=sk-your-openai-api-key
-PINECONE_API_KEY=pcn-your-pinecone-api-key
-PINECONE_ENVIRONMENT=us-east-1-aws
-PINECONE_INDEX_NAME=docsage-lite
-DATABASE_URL=postgresql://user:password@host:port/database
+```bash
+# Kafka Configuration
+KAFKA_BROKERS=broker:29092
+
+# Database Configuration
+POSTGRES_HOST=timescale
+POSTGRES_PORT=5432
+POSTGRES_DB=traffic
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=postgres
+
+# Mapbox Configuration (Required)
+MAPBOX_TOKEN=your_mapbox_token_here
+
+# Polling Intervals
+WEATHER_POLL_MINUTES=10
+CAMERA_POLL_SECONDS=10
+
+# City Configuration
+CITY_NAME=nyc
+```
+
+### Camera Configuration
+
+The system expects camera data in this format:
+
+```json
+{
+  "camera_id": "unique_id",
+  "city": "city_name",
+  "lat": 40.7589,
+  "lon": -73.9851,
+  "label": "Human readable name",
+  "url": "https://camera-snapshot-url.jpg"
+}
+```
+
+### Incident Data Format
+
+CSV should have these columns:
+```csv
+timestamp,lat,lon,type,severity,description
+2024-01-15 08:30:00,40.7589,-73.9851,collision,major,Vehicle collision
+```
+
+## 🛠️ Development
+
+### Project Structure
+
+```
+city-traffic-safety-mvp/
+├── docker-compose.yml          # Service orchestration
+├── env.example                 # Environment template
+├── Makefile                    # Development commands
+├── requirements.txt            # Python dependencies
+├── scripts/
+│   └── init_db.sql            # Database schema
+├── data/
+│   ├── seed/cameras.json      # Camera configuration
+│   └── incidents/incidents.csv # Incident data
+├── services/
+│   ├── api/                   # FastAPI backend
+│   ├── ui/                    # Streamlit dashboard
+│   ├── producer/              # Camera image fetcher
+│   ├── cv_worker/             # YOLOv8 detection
+│   ├── aggregator/            # 1-minute aggregation
+│   ├── incident_worker/       # Incident streaming
+│   ├── weather_worker/        # Weather data
+│   └── trainer/               # ML model training
+├── libs/                      # Shared utilities
+└── tests/                     # Unit tests
+```
+
+### Available Commands
+
+```bash
+make up              # Start all services
+make down            # Stop and remove containers
+make logs API=1      # View API logs
+make seed            # Seed database with sample data
+make train           # Train prediction model
+make predict         # Test prediction endpoint
+make test            # Run unit tests
+make clean           # Clean up everything
+```
+
+### Adding New Cities
+
+1. **Find Camera URLs**
+   - Search your city's DOT website
+   - Look for traffic camera pages
+   - Find direct image URLs (usually ending in .jpg)
+
+2. **Update Configuration**
+   ```bash
+   # Edit camera data
+   nano data/seed/cameras.json
+   
+   # Update city name
+   echo "CITY_NAME=your_city" >> .env
+   ```
+
+3. **Get Incident Data**
+   - Find your city's open data portal
+   - Download traffic incident/crash data
+   - Format as CSV with required columns
+
+### Extending the System
+
+**Add New Data Sources:**
+- Create new worker service
+- Add Kafka topic
+- Update aggregator logic
+
+**Improve Predictions:**
+- Add more features to `train_forecast.py`
+- Implement model retraining pipeline
+- Add uncertainty quantification
+
+**Scale to Cloud:**
+- Replace Docker Compose with Kubernetes
+- Use managed Kafka (AWS MSK, Confluent Cloud)
+- Use managed TimescaleDB (Timescale Cloud)
+
+## 🧪 Testing
+
+```bash
+# Run all tests
+make test
+
+# Run specific test file
+docker compose run --rm api python -m pytest tests/test_schemas.py -v
+
+# Test API endpoints
+curl http://localhost:8000/health
+curl http://localhost:8000/cameras
+curl "http://localhost:8000/predict?camera_id=cam_1"
+```
+
+## 🔍 Monitoring
+
+### Service Health
+
+```bash
+# Check service status
+make status
+
+# View logs
+make logs API=1
+make logs UI=1
+make logs PRODUCER=1
+```
+
+### Database Queries
+
+```bash
+# Connect to database
+docker compose exec timescale psql -U postgres -d traffic
+
+# Check data
+SELECT COUNT(*) FROM counts_1min;
+SELECT COUNT(*) FROM incidents;
+SELECT * FROM camera_meta;
 ```
 
 ## 🚨 Troubleshooting
 
 ### Common Issues
 
-1. **Pinecone Index Creation Fails**
-   - Check API key and environment
-   - Ensure you have quota for new indexes
-
-2. **OCR Fallback Not Working**
-   - Verify Tesseract is installed in container
-   - Check TESSERACT_CMD path
-
-3. **Database Connection Issues**
-   - Wait for PostgreSQL to fully start
-   - Check health check status
-
-4. **Memory Issues with Large PDFs**
-   - Increase Docker memory limits
-   - Consider chunking very large documents
-
-### Logs
+**Services won't start:**
 ```bash
-# View all service logs
-docker compose logs
+# Check Docker is running
+docker --version
 
-# View specific service logs
-docker compose logs backend
-docker compose logs frontend
-docker compose logs db
+# Clean up and restart
+make clean
+make up
 ```
 
-## 🔒 Security Notes
+**No camera data:**
+- Check camera URLs in `data/seed/cameras.json`
+- Verify URLs are accessible
+- Check producer logs: `make logs PRODUCER=1`
 
-- API keys are stored in environment variables
-- No authentication implemented (MVP)
-- Database runs in isolated Docker network
-- Consider adding auth for production use
+**Map not loading:**
+- Verify Mapbox token in `.env`
+- Check browser console for errors
+- Ensure token has proper permissions
 
-## 📈 Performance
+**No predictions:**
+- Train the model: `make train`
+- Check if there's enough historical data
+- Verify trainer logs: `make logs TRAINER=1`
 
-- **Text Extraction**: ~1-2 seconds per page (PyMuPDF)
-- **OCR Fallback**: +2-3 seconds per empty page
-- **Question Answering**: ~1-3 seconds depending on complexity
-- **Vector Search**: ~100-500ms for retrieval
+### Logs and Debugging
 
-## 🚀 Production Considerations
+```bash
+# View all logs
+make logs
 
-- Add authentication and user management
-- Implement rate limiting
-- Add monitoring and logging
-- Use managed PostgreSQL service
-- Implement document versioning
-- Add backup and recovery procedures
+# View specific service
+make logs API=1
+make logs CV=1
+make logs AGG=1
 
-## 📝 License
+# Check database
+docker compose exec timescale psql -U postgres -d traffic -c "SELECT * FROM counts_1min LIMIT 5;"
+```
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+## 🔒 Security & Ethics
+
+### Data Privacy
+- **No personal data stored** - only vehicle counts
+- **No license plates or faces** - computer vision focuses on vehicle types
+- **Public camera feeds only** - respects city DOT terms of service
+
+### Rate Limiting
+- **Respectful API usage** - 10-second intervals for camera polling
+- **Weather API limits** - 10-minute intervals for weather data
+- **No aggressive scraping** - follows robots.txt and rate limits
+
+### Responsible AI
+- **Transparent predictions** - confidence intervals provided
+- **Human oversight** - predictions are advisory only
+- **Bias awareness** - model trained on available data only
+
+## 🚀 Next Steps
+
+### Immediate Improvements
+- [ ] Add more camera feeds
+- [ ] Implement model retraining
+- [ ] Add alerting system
+- [ ] Improve risk calculation
+
+### Production Deployment
+- [ ] Kubernetes deployment
+- [ ] CI/CD pipeline
+- [ ] Monitoring and alerting
+- [ ] Data backup strategy
+
+### Advanced Features
+- [ ] Multi-city support
+- [ ] Real-time incident detection
+- [ ] Traffic optimization recommendations
+- [ ] Integration with city systems
+
+## 📄 License
+
+This project is licensed under the MIT License - see the LICENSE file for details.
 
 ## 🤝 Contributing
 
 1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+2. Create a feature branch
+3. Make your changes
+4. Add tests
+5. Submit a pull request
 
 ## 📞 Support
 
-If you have any questions or need help:
-- Open an issue on GitHub
+For questions or issues:
 - Check the troubleshooting section
-- Review the documentation
-
-## 🙏 Acknowledgments
-
-- [LangChain](https://langchain.com/) for the RAG framework
-- [OpenAI](https://openai.com/) for the AI models
-- [Pinecone](https://pinecone.io/) for vector search
-- [Streamlit](https://streamlit.io/) for the web interface
-- [FastAPI](https://fastapi.tiangolo.com/) for the backend API
+- Review the logs
+- Open an issue on GitHub
 
 ---
 
-**Made with ❤️ for better healthcare understanding**
+**Built with ❤️ for safer cities**
